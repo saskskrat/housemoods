@@ -1,0 +1,20 @@
+{
+  "name": "housemoods-card",
+  "version": "0.14.0",
+  "description": "Home Assistant dashboard card: one-tap occasion lights, music and overlay easter eggs.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "bun build src/main.ts --outfile dist/housemoods-card.js --target browser --minify",
+    "build:app": "bun app/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test ./test && cd app && bun test"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^15.11.7",
+    "@types/bun": "^1.4.5",
+    "happy-dom": "^15.11.7",
+    "typescript": "^5.6.0"
+  }
+}
