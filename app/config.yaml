@@ -1,5 +1,5 @@
 name: "HouseMoods"
-version: "0.14.0"
+version: "1.0.0"
 slug: housemoods
 description: "Dresses your house for the holidays by itself: lights, speakers and music, set up from an admin panel."
 arch:

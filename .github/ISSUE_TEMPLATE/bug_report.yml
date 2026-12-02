@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work the way the docs say it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. Please do not paste passwords, tokens or your full configuration. Remove anything private first.
+  - type: input
+    id: ha
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.0"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HouseMoods version (app and card)
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - The dashboard card
+        - The admin panel
+        - The app (holidays do not start or stop, lights or music do not respond)
+        - Adding or removing a card from the panel
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: logs
+    attributes:
+      label: App log or browser console errors
+      description: Settings > Apps > HouseMoods > Log, or the browser console. Remove anything private.
+      render: text

@@ -1,0 +1,15 @@
+name: Idea or feature request
+description: An occasion, a setting or a behaviour you would like.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like the house to do?
+      description: Describe the moment first (for example "Diwali week", "a birthday"), then what should happen.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do today instead?

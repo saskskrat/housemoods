@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- **First public release, now called HouseMoods.** It was Seasonal Hub while it was being built, and it is renamed because it is for more than seasons: any occasion you want the house to dress up for. Names changed with it (`custom:housemoods-app-card`, `sensor.housemoods`, `script.housemoods_run`), so an install from before 1.0 needs the app and card added again from this repository. Saved settings are not carried over automatically.
+- A Marketplace validation check now runs on every push, and issue templates are added.
+
 ## 0.14.0
 
 - **Every holiday has a colour, and you can change it.** Each holiday editor has a **Colour** picker with **Reset to the default colour**. The built-in holidays keep the colours the card always used (Christmas red, Halloween orange and so on), and a holiday you add yourself gets a default colour too, so none is colourless. The colour is the icon circle on the card, and the background in holiday colour mode, where the text still reaches a 7:1 contrast ratio.
