@@ -51,9 +51,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Create release and attach the dist file
+      # A release written by hand in the GitHub UI before the tag lands keeps its title and notes;
+      # the workflow only attaches the dist file to it. Otherwise the workflow creates the release.
+      - name: Create release (or reuse an existing one) and attach the dist file
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/housemoods-card.js \
-            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists, attaching the dist file to it."
+            gh release upload "$GITHUB_REF_NAME" dist/housemoods-card.js --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/housemoods-card.js \
+              --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          fi
