@@ -2,7 +2,13 @@
 
 **Occasion lights and music for Home Assistant, set up once and run by themselves.** Pick your holidays and occasions, lights, speakers and playlists in an admin panel. When one starts the house dresses itself, and when it ends everything goes back exactly as it was.
 
-<!-- screenshots: add docs/img/panel.png and docs/img/card.png, then show them here -->
+<p align="center">
+  <img src="https://raw.githubusercontent.com/saskskrat/housemoods/main/docs/img/card.png" alt="HouseMoods dashboard cards: the current holiday card showing Christmas is on, and the Seasons launcher" width="460">
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/saskskrat/housemoods/main/docs/img/panel.png" alt="The HouseMoods admin panel: lights and devices, music, what happens when the season ends, ambience and who can run holidays" width="600">
+</p>
 
 ## What you get
 
