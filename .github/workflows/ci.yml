@@ -48,3 +48,23 @@ jobs:
           code=$?
           echo "$out"
           test "$code" -ne 0 && echo "$out" | grep -q "must run as a Home Assistant app"
+
+  # The app lists aarch64 (Raspberry Pi), so build and smoke-test it on a native ARM runner too.
+  app-image-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Build the app image (arm64)
+        run: docker build --tag housemoods-app:arm64 app
+      - name: The image is arm64
+        run: test "$(docker image inspect --format '{{.Architecture}}' housemoods-app:arm64)" = arm64
+      - name: The built image starts and refuses to run outside Home Assistant
+        run: |
+          set +e
+          out=$(docker run --rm housemoods-app:arm64 2>&1)
+          code=$?
+          echo "$out"
+          test "$code" -ne 0 && echo "$out" | grep -q "must run as a Home Assistant app"
