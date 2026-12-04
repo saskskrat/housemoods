@@ -4,6 +4,7 @@ import {
   buildMusicPlan,
   buildRevertPlan,
   executeSteps,
+  executeStepsConcurrently,
   LOST_SNAPSHOT_MESSAGE,
   snapshotEntities,
   usesSnapshot,
@@ -29,6 +30,21 @@ export function captureSnapshot(hass: Hass, h: HolidayCfg): SnapEntity[] {
     out.push({ entity, state: s.state, attributes: pickAttributes(s.attributes) });
   }
   return out;
+}
+
+/**
+ * Adds to an existing snapshot every snapshot entity it does not hold yet (a device added to the
+ * holiday after it was activated). Mutates `snap`; returns the entity ids it added.
+ */
+export function topUpSnapshot(hass: Hass, h: HolidayCfg, snap: SnapEntity[]): string[] {
+  const have = new Set(snap.map((e) => e.entity));
+  const added: string[] = [];
+  for (const e of captureSnapshot(hass, h)) {
+    if (have.has(e.entity)) continue;
+    snap.push(e);
+    added.push(e.entity);
+  }
+  return added;
 }
 
 function pickAttributes(a: Record<string, unknown>): Record<string, unknown> {
@@ -126,8 +142,18 @@ export class Engine {
       const st = this.store.holiday(id);
       const results: StepResult[] = [];
       if (usesSnapshot(h)) {
-        if (this.store.state.snapshots[id]) {
-          results.push({ label: "Snapshot", entity: "", ok: true, message: "already active; original snapshot kept" });
+        const existing = this.store.state.snapshots[id];
+        if (existing) {
+          // A device added since the first activation is not in the snapshot, so Revert would
+          // never put it back. Record its state now, before this activation changes it.
+          const added = topUpSnapshot(this.hass, h, existing);
+          if (added.length > 0) this.store.saveState();
+          results.push({
+            label: "Snapshot",
+            entity: "",
+            ok: true,
+            message: added.length > 0 ? `already active; original snapshot kept, added ${added.join(", ")}` : "already active; original snapshot kept",
+          });
         } else {
           const snap = captureSnapshot(this.hass, h);
           if (snap.length === 0) {
@@ -143,7 +169,7 @@ export class Engine {
       if (dev.steps.length === 0) {
         results.push({ label: "Activate", entity: "", ok: false, warn: true, message: h.devices.length === 0 ? "No devices configured" : 'No device changes (every device is set to "no change")' });
       } else {
-        results.push(...(await executeSteps(this.hass, dev.steps)));
+        results.push(...(await executeStepsConcurrently(this.hass, dev.steps)));
       }
       results.push(...dev.skipped);
       if (opts.music) results.push(...(await this.musicSteps(h)));
@@ -185,7 +211,7 @@ export class Engine {
       results.push(...(await executeSteps(this.hass, keep)));
       if (usesSnapshot(h) && snap) {
         const rs = restoreSteps(snap);
-        const done = await executeSteps(this.hass, rs.steps);
+        const done = await executeStepsConcurrently(this.hass, rs.steps);
         results.push(...done, ...rs.skipped);
         if (done.every((r) => r.ok)) {
           delete this.store.state.snapshots[id];
