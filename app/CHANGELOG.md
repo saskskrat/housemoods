@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- **Revert now puts back a device added mid-season.** If a holiday was already active and you added a device to it, activating again kept the original snapshot, which did not have the new device, so Revert left it on. Activating now adds any missing device to the snapshot first (its current state, before the holiday changes it).
+- **Devices change together.** Activate, and the snapshot restore in Revert, now send every device command at once instead of one after another, so a slow Zigbee reply no longer holds up the rest. Music steps still run in order.
+
 ## 1.0.0
 
 - **First public release, now called HouseMoods.** It was Seasonal Hub while it was being built, and it is renamed because it is for more than seasons: any occasion you want the house to dress up for. Names changed with it (`custom:housemoods-app-card`, `sensor.housemoods`, `script.housemoods_run`), so an install from before 1.0 needs the app and card added again from this repository. Saved settings are not carried over automatically.

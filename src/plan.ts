@@ -336,35 +336,51 @@ export function isAllowedStep(s: PlanStep): boolean {
   return svcs !== undefined && svcs.includes(s.service);
 }
 
+/** One step: guards, then the call. `prereqFailed` is true when the step's `requires` did not succeed. */
+async function runOneStep(hass: Hass, s: PlanStep, prereqFailed: boolean): Promise<StepResult> {
+  if (s.requires && prereqFailed) {
+    return { label: s.label, entity: s.entity, ok: false, warn: true, message: `skipped: "${s.requires}" did not succeed` };
+  }
+  if (hasBraces(s.data) || hasBraces(s.target)) {
+    return { label: s.label, entity: s.entity, ok: false, message: "blocked: template characters ({ or }) are never sent to Home Assistant" };
+  }
+  if (!isAllowedStep(s)) {
+    return { label: s.label, entity: s.entity, ok: false, message: `blocked: ${s.domain}.${s.service} is not allowlisted` };
+  }
+  try {
+    await hass.callService(s.domain, s.service, s.data, s.target);
+    return { label: s.label, entity: s.entity, ok: true, message: `${s.domain}.${s.service} ok` };
+  } catch (e) {
+    return { label: s.label, entity: s.entity, ok: false, message: errText(e) };
+  }
+}
+
 /** Run steps in order. A failing step is recorded and never stops the others. */
 export async function executeSteps(hass: Hass, steps: readonly PlanStep[]): Promise<StepResult[]> {
   const out: StepResult[] = [];
   const failed = new Set<string>();
   for (const s of steps) {
-    if (s.requires && failed.has(s.requires)) {
-      failed.add(s.label);
-      out.push({ label: s.label, entity: s.entity, ok: false, warn: true, message: `skipped: "${s.requires}" did not succeed` });
-      continue;
-    }
-    if (hasBraces(s.data) || hasBraces(s.target)) {
-      failed.add(s.label);
-      out.push({ label: s.label, entity: s.entity, ok: false, message: "blocked: template characters ({ or }) are never sent to Home Assistant" });
-      continue;
-    }
-    if (!isAllowedStep(s)) {
-      failed.add(s.label);
-      out.push({ label: s.label, entity: s.entity, ok: false, message: `blocked: ${s.domain}.${s.service} is not allowlisted` });
-      continue;
-    }
-    try {
-      await hass.callService(s.domain, s.service, s.data, s.target);
-      out.push({ label: s.label, entity: s.entity, ok: true, message: `${s.domain}.${s.service} ok` });
-    } catch (e) {
-      failed.add(s.label);
-      out.push({ label: s.label, entity: s.entity, ok: false, message: errText(e) });
-    }
+    const r = await runOneStep(hass, s, s.requires !== undefined && failed.has(s.requires));
+    if (!r.ok) failed.add(s.label);
+    out.push(r);
   }
   return out;
+}
+
+/**
+ * Run independent steps at the same time, so every device changes together instead of one
+ * after another (a slow Zigbee ack no longer holds up the rest). A step with `requires`
+ * still waits for that earlier step and is skipped if it failed. Results keep plan order.
+ */
+export async function executeStepsConcurrently(hass: Hass, steps: readonly PlanStep[]): Promise<StepResult[]> {
+  const byLabel = new Map<string, Promise<StepResult>>();
+  const all = steps.map((s) => {
+    const prereq = s.requires !== undefined ? byLabel.get(s.requires) : undefined;
+    const p = (prereq ?? Promise.resolve(undefined)).then((pr) => runOneStep(hass, s, pr !== undefined && !pr.ok));
+    byLabel.set(s.label, p);
+    return p;
+  });
+  return Promise.all(all);
 }
 
 export interface ActivateOpts {
@@ -416,9 +432,9 @@ async function activateCore(hass: Hass, h: HolidayCfg, opts: ActivateOpts): Prom
       return results;
     }
     remember(h, "created");
-    results.push(...(await executeSteps(hass, dev.steps.slice(1))));
+    results.push(...(await executeStepsConcurrently(hass, dev.steps.slice(1))));
   } else {
-    results.push(...(await executeSteps(hass, dev.steps)));
+    results.push(...(await executeStepsConcurrently(hass, dev.steps)));
   }
   results.push(...dev.skipped);
   if (opts.music) results.push(...(await musicCore(hass, h)));
